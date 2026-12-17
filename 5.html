@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 사회의 5가지 변화 생각 그물</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Confetti 효과 라이브러리 -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --board-bg: #f6efe4;
+      --board-dot: #dfd3c3;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: var(--board-bg);
+      background-image: radial-gradient(var(--board-dot) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: #3d352e;
+      overflow-x: hidden;
+    }
+
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 포스트잇 기본 질감과 그림자 */
+    .postit {
+      position: relative;
+      box-shadow: 0 7px 16px rgba(74, 58, 42, 0.12), 0 2px 4px rgba(74, 58, 42, 0.08);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .postit:hover {
+      box-shadow: 0 12px 22px rgba(74, 58, 42, 0.16), 0 4px 8px rgba(74, 58, 42, 0.1);
+    }
+
+    /* 상단 마스킹 테이프 디테일 */
+    .tape {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 52px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      backdrop-filter: blur(2px);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .tape-sm {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%) rotate(1.5deg);
+      width: 28px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    /* 기울기 변형 */
+    .tilt-1 { transform: rotate(-1.8deg); }
+    .tilt-2 { transform: rotate(1.4deg); }
+    .tilt-3 { transform: rotate(-1.0deg); }
+    .tilt-4 { transform: rotate(1.8deg); }
+    .tilt-5 { transform: rotate(-1.4deg); }
+    .tilt-1:hover, .tilt-2:hover, .tilt-3:hover, .tilt-4:hover, .tilt-5:hover {
+      transform: rotate(0deg) translateY(-3px);
+    }
+
+    /* 빈 사례 포스트잇 우하단 접힌 모서리 느낌 */
+    .folded-note {
+      border-bottom-right-radius: 14px !important;
+      background-image: linear-gradient(135deg, transparent 86%, rgba(0,0,0,0.06) 86%);
+    }
+
+    /* 드래그 오버 하이라이트 */
+    .drop-active {
+      transform: scale(1.08) !important;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.45), 0 14px 24px rgba(74, 58, 42, 0.2) !important;
+    }
+
+    /* 성공 노드 효과 */
+    .node-solved {
+      border: 3px solid #22c55e !important;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22), 0 10px 22px rgba(34, 197, 94, 0.16) !important;
+    }
+
+    /* 흔들림 애니메이션 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* 2단계 방사형 마인드맵 절대 배치 (스케치와 동일한 구조) */
+    .mindmap-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 540px;
+      max-height: 700px;
+    }
+
+    @media (max-width: 900px) {
+      .mindmap-stage {
+        min-height: 620px;
+        aspect-ratio: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="w-full px-3 sm:px-6 pt-3 pb-2">
+    <div class="max-w-7xl mx-auto bg-white/85 backdrop-blur-md border-2 border-[#e5dac8] rounded-3xl px-4 sm:px-5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-xl shadow-inner">
+          🧠
+        </div>
+        <div>
+          <h1 class="font-jua text-xl sm:text-2xl text-[#3d352e] tracking-wide leading-tight">
+            우리 사회의 5가지 변화 생각 그물
+          </h1>
+          <p id="header-subtitle" class="text-xs text-[#786a5b] font-medium">
+            1단계: 중앙의 '사회 변화'를 중심으로 5개의 포스트잇을 채워 보세요!
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div id="step-badge-1" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-[#3d352e] shadow-sm transition-all">
+          1단계: 5가지 변화
+        </div>
+        <div class="text-[#b8a996] font-bold text-xs">→</div>
+        <div id="step-badge-2" class="px-3 py-1 rounded-full text-xs font-bold bg-[#ede4d8] text-[#8d7f70] transition-all">
+          2단계: 생각 그물 (<span id="solved-count">0</span>/5)
+        </div>
+        <button onclick="confirmReset()" title="처음부터 다시하기" class="ml-1 px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-[#d8cbb8] text-[#6d5f51] hover:bg-[#faf5ee] transition">
+          🔄 다시하기
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-col gap-4">
+
+    <!-- ==================== 1단계: 사회 변화 5가지 채우기 ==================== -->
+    <section id="stage-1" class="flex-1 flex flex-col items-center justify-center py-3 sm:py-6">
+      <div class="w-full max-w-5xl bg-white/80 backdrop-blur-sm border-2 border-[#e5dac8] rounded-[2rem] p-5 sm:p-8 shadow-md">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+          </div>
+          <span class="text-xs sm:text-sm font-bold text-[#786a5b] bg-[#f4ece0] px-4 py-1 rounded-full border border-[#e3d7c5]">
+            💡 순서는 상관없어요! 비슷한 말로 적어도 정답이에요.
+          </span>
+          <div class="hidden sm:flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-sky-400"></span>
+            <span class="w-3 h-3 rounded-full bg-violet-400"></span>
+          </div>
+        </div>
+
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center gap-2 px-5 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 font-jua text-xl sm:text-2xl text-[#3d352e] shadow-sm mb-2">
+            🌏 사회 변화
+          </div>
+          <p class="text-sm text-[#6d5f51]">
+            아래 5개의 빈 포스트잇에 우리 사회의 변화를 적어 보세요!
+          </p>
+        </div>
+
+        <div id="stage1-inputs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+          <!-- JS 렌더링 -->
+        </div>
+
+        <div id="stage1-feedback" class="hidden mb-5 p-3.5 rounded-2xl text-center text-sm sm:text-base font-bold transition-all"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="checkStage1()" class="font-jua text-xl px-8 py-3 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-400 text-[#3d352e] border-2 border-amber-500 shadow-[0_4px_0_#d97706] active:translate-y-1 hover:brightness-105 transition">
+            ✅ 확인하기
+          </button>
+          <button onclick="showStage1Hints()" class="font-jua text-lg px-6 py-3 rounded-2xl bg-white text-[#5d5044] border-2 border-[#d8cbb8] shadow-[0_3px_0_#d8cbb8] active:translate-y-1 hover:bg-[#faf5ee] transition">
+            💡 힌트 보기
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2단계: 생각 그물 (스케치 레이아웃) ==================== -->
+    <section id="stage-2" class="hidden flex-col gap-3">
+
+      <!-- 간단한 안내 바 -->
+      <div class="bg-white/85 border-2 border-[#e5dac8] rounded-2xl px-4 py-2 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#4d4238]">
+        <div>
+          <strong>사례 포스트잇</strong>을 <span class="text-amber-700 font-bold">클릭</span>해 이야기를 읽고,
+          <strong>드래그</strong>하거나 팝업 안의 버튼으로 알맞은 사회 변화에 연결하세요!
+        </div>
+        <div class="font-bold text-[#786a5b]">
+          연결된 사례: <span id="connected-count" class="text-indigo-600">0</span> / 15
+        </div>
+      </div>
+
+      <!-- 생각 그물 보드: 중앙(사회 변화) + 5개(좌상/좌하/하단/우하/우상) + 각 바깥 3개 작은 슬롯 -->
+      <div class="w-full overflow-x-auto pb-1">
+        <div id="mindmap-board" class="mindmap-stage min-w-[780px] bg-[#fdfaf5] border-2 border-[#e5dac8] rounded-[2rem] shadow-md overflow-hidden">
+          <!-- 직선 SVG 연결선 레이어 -->
+          <svg id="connection-lines" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+
+          <!-- 중앙 '사회 변화' 포스트잇 -->
+          <div id="center-node" style="left: 50%; top: 44%; transform: translate(-50%, -50%);" class="postit absolute z-10 w-36 h-24 sm:w-44 sm:h-28 rounded-2xl bg-sky-500 border-2 border-sky-600 text-white flex flex-col items-center justify-center text-center shadow-lg select-none">
+            <div class="tape"></div>
+            <span class="text-2xl mb-0.5">🌏</span>
+            <span class="font-jua text-xl sm:text-2xl tracking-wide">사회 변화</span>
+          </div>
+
+          <!-- 5개 카테고리 노드 + 바깥쪽 3개 작은 사례 슬롯은 JS로 정확히 배치 -->
+          <div id="mindmap-nodes-layer" class="relative w-full h-full z-10"></div>
+        </div>
+      </div>
+
+      <!-- 하단 미연결 사례 포스트잇 트레이 (제목 없음! 귀여운 빈 포스트잇 + 번호만) -->
+      <div class="bg-white/85 border-2 border-[#e5dac8] rounded-[2rem] p-3.5 sm:p-4 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="font-jua text-lg sm:text-xl text-[#3d352e] flex items-center gap-2">
+            📝 사례 포스트잇
+            <span id="remaining-badge" class="text-xs font-sans font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+              남은 카드 15개
+            </span>
+          </div>
+          <span class="text-xs text-[#786a5b]">
+            클릭해서 이야기를 읽어 보세요! (여기로 다시 놓으면 연결이 해제돼요)
+          </span>
+        </div>
+
+        <div id="case-tray"
+          ondragover="event.preventDefault(); this.classList.add('ring-2','ring-amber-300');"
+          ondragleave="this.classList.remove('ring-2','ring-amber-300');"
+          ondrop="handleTrayDrop(event)"
+          class="flex flex-wrap items-center justify-center gap-3 min-h-[76px] p-2 rounded-2xl bg-[#faf5ec] border-2 border-dashed border-[#dfd3c3] transition">
+          <!-- JS 렌더링 -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== 사례 상세 팝업 모달 ==================== -->
+  <div id="story-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+    <div class="bg-[#fffdf8] border-4 border-amber-200 rounded-[2rem] max-w-lg w-full p-6 sm:p-7 shadow-2xl relative animate-pop">
+      <div class="tape"></div>
+      <button onclick="closeStoryModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#f3ece2] hover:bg-[#e7dccd] text-[#5d5044] font-bold flex items-center justify-center transition">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-2 mb-3">
+        <span id="modal-case-num" class="px-3 py-1 rounded-full text-xs font-black bg-amber-200 text-amber-900">포스트잇 1</span>
+        <span id="modal-case-status" class="px-3 py-1 rounded-full text-xs font-bold bg-[#f1eae0] text-[#786a5b]">미연결</span>
+      </div>
+
+      <div class="bg-[#f8f2e8] border-2 border-[#e8dcc9] rounded-2xl p-5 mb-5">
+        <p id="modal-case-content" class="text-base sm:text-lg leading-relaxed text-[#3d352e] font-medium"></p>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="text-xs font-bold text-[#786a5b] text-center">이 이야기는 어떤 사회 변화와 관련이 있나요?</div>
+        <div id="modal-connect-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <!-- JS 렌더링 -->
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-between items-center gap-2">
+        <button id="modal-disconnect-btn" onclick="disconnectFromModal()" class="hidden px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs sm:text-sm transition">
+          연결 해제
+        </button>
+        <button onclick="closeStoryModal()" class="ml-auto px-5 py-2 rounded-xl bg-[#ede4d8] hover:bg-[#e2d6c6] text-[#4d4238] font-bold text-sm transition">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 토스트 알림 ==================== -->
+  <div id="toast-box" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl font-bold text-sm sm:text-base flex items-center gap-2 transition-all"></div>
+
+  <!-- ==================== 최종 완료 축하 모달 (A+) ==================== -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-[#fffdf9] border-4 border-amber-300 rounded-[2.5rem] max-w-md w-full p-7 text-center shadow-2xl relative animate-pop">
+      <div class="text-5xl mb-2 animate-float">🎉</div>
+      <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-amber-300 via-yellow-200 to-amber-400 border-4 border-amber-500 shadow-lg my-2">
+        <span class="font-jua text-5xl text-rose-600 drop-shadow-sm">A+</span>
+      </div>
+      <h2 class="font-jua text-3xl text-[#3d352e] mt-2 mb-2">축하합니다!</h2>
+      <p class="text-base sm:text-lg font-bold text-[#5a4e42] leading-relaxed mb-5">
+        우리 사회의 5가지 변화와 사례를<br/>완벽하게 연결했어요! 성적: <span class="text-rose-600">A+</span>
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="document.getElementById('victory-modal').classList.add('hidden')" class="px-5 py-2.5 rounded-2xl bg-[#ede4d8] hover:bg-[#e1d4c3] text-[#4d4238] font-jua text-lg transition">
+          생각 그물 보기
+        </button>
+        <button onclick="resetApp()" class="px-6 py-2.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-400 border-2 border-amber-500 text-[#3d352e] font-jua text-lg shadow-[0_3px_0_#d97706] active:translate-y-1 transition">
+          🔄 다시 해보기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 초기화 확인 모달 ==================== -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+    <div class="bg-white border-2 border-[#e5dac8] rounded-3xl max-w-sm w-full p-6 text-center shadow-xl animate-pop">
+      <div class="text-4xl mb-2">🔄</div>
+      <h3 class="font-jua text-2xl text-[#3d352e] mb-2">처음부터 다시 할까요?</h3>
+      <p class="text-sm text-[#6d5f51] mb-5">지금까지 연결한 포스트잇과 기록이 모두 초기화됩니다.</p>
+      <div class="flex justify-center gap-3">
+        <button onclick="document.getElementById('reset-modal').classList.add('hidden')" class="px-5 py-2 rounded-xl bg-[#ede4d8] text-[#4d4238] font-bold text-sm">취소</button>
+        <button onclick="resetApp()" class="px-5 py-2 rounded-xl bg-rose-400 hover:bg-rose-500 text-white font-bold text-sm">다시 시작하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. 데이터 정의 (5가지 사회 변화 & 스케치 위치 & 15개 사례 원문)
+    ===================================================================== */
+    const CATEGORIES = [
+      {
+        id: 'ai',
+        name: '지능정보화',
+        emoji: '🤖',
+        bg: 'bg-[#fef9c3]',
+        border: 'border-[#fde047]',
+        lineColor: '#eab308',
+        tilt: 'tilt-1',
+        // 좌상 (Top-Left)
+        pos: { x: 25, y: 21 },
+        // 바깥쪽으로 뻗어 나가는 3개 작은 포스트잇 위치(%)
+        slots: [
+          { x: 14, y: 8 },
+          { x: 8,  y: 22 },
+          { x: 12, y: 36 }
+        ],
+        hint: '키오스크, 인공지능(AI), 로봇, 스마트폰 등과 관련된 변화예요!',
+        keywords: ['지능정보화', '지능정보', '정보화', 'ai', '에이아이', '인공지능', '로봇', '스마트', '디지털', '지능정보사회', '자동화']
+      },
+      {
+        id: 'aging',
+        name: '고령화/저출산',
+        emoji: '👵',
+        bg: 'bg-[#d1fae5]',
+        border: 'border-[#6ee7b7]',
+        lineColor: '#10b981',
+        tilt: 'tilt-2',
+        // 우상 (Top-Right)
+        pos: { x: 75, y: 21 },
+        slots: [
+          { x: 86, y: 8 },
+          { x: 92, y: 22 },
+          { x: 88, y: 36 }
+        ],
+        hint: '어르신이 많아지고 아기가 적게 태어나는 변화예요!',
+        keywords: ['고령화', '저출산', '저출산고령화', '고령화저출산', '노령화', '출산율', '어르신', '노인', '저출생']
+      },
+      {
+        id: 'multicultural',
+        name: '다문화 사회',
+        emoji: '🌍',
+        bg: 'bg-[#fce7f3]',
+        border: 'border-[#f9a8d4]',
+        lineColor: '#ec4899',
+        tilt: 'tilt-3',
+        // 좌하 (Bottom-Left)
+        pos: { x: 23, y: 63 },
+        slots: [
+          { x: 8,  y: 54 },
+          { x: 7,  y: 69 },
+          { x: 13, y: 83 }
+        ],
+        hint: '여러 나라의 사람과 문화가 함께 어우러져 살아가는 변화예요!',
+        keywords: ['다문화', '다문화사회', '다문화가정', '외국인', '다양한문화', '여러나라', '세계문화']
+      },
+      {
+        id: 'pet',
+        name: '반려가구의 증가',
+        emoji: '🐶',
+        bg: 'bg-[#e0f2fe]',
+        border: 'border-[#7dd3fc]',
+        lineColor: '#0ea5e9',
+        tilt: 'tilt-4',
+        // 우하 (Bottom-Right)
+        pos: { x: 77, y: 63 },
+        slots: [
+          { x: 92, y: 54 },
+          { x: 93, y: 69 },
+          { x: 87, y: 83 }
+        ],
+        hint: '강아지나 고양이 같은 동물을 가족처럼 함께 키우는 집이 늘어나는 변화예요!',
+        keywords: ['반려가구', '반려동물', '반려동물가구', '반려가구의증가', '반려견', '반려묘', '펫', '애완동물', '반려']
+      },
+      {
+        id: 'single',
+        name: '1인가구의 증가',
+        emoji: '🏠',
+        bg: 'bg-[#f3e8ff]',
+        border: 'border-[#d8b4fe]',
+        lineColor: '#a855f7',
+        tilt: 'tilt-5',
+        // 하단 중앙 (Bottom-Center)
+        pos: { x: 50, y: 74 },
+        slots: [
+          { x: 39, y: 89 },
+          { x: 50, y: 92 },
+          { x: 61, y: 89 }
+        ],
+        hint: '집에서 혼자 사는 사람이 많아지는 변화예요!',
+        keywords: ['1인가구', '1인가구의증가', '일인가구', '혼자사는가구', '혼자사는', '혼밥', '자취', '싱글']
+      }
+    ];
+
+    const CASES = [
+      // 지능정보화
+      { id: 'c1', categoryId: 'ai', content: '민준이는 주말에 가족들과 떡볶이 식당에 갔습니다. 예전에는 직원이 와서 주문을 받았지만, 이번에는 테이블 위에 놓인 태블릿 화면을 눌러 음식을 주문했습니다. 다 먹고 나서 집으로 돌아가는 길에는 계산원이 없는 무인 아이스크림 가게에 들러 스스로 바코드를 찍고 결제했습니다.' },
+      { id: 'c2', categoryId: 'ai', content: '하은이는 학교를 마치고 집에 들어와 “불 켜줘”라고 말했습니다. 그러자 거실에 있는 인공지능 스피커가 하은이의 목소리를 알아듣고 곧바로 방의 불을 켜 주었습니다. 하은이는 스피커에게 내일 날씨도 물어보며 챙겨 입을 옷을 골랐습니다.' },
+      { id: 'c3', categoryId: 'ai', content: '서연이네 가족은 고깃집에서 식사를 하며 신기한 광경을 보았습니다. 사람 대신 바퀴가 달린 서빙 로봇이 음악을 틀며 반찬과 고기를 테이블 앞까지 가져다주었습니다. 집으로 돌아와서는 아침에 켜 둔 로봇 청소기가 거실 바닥을 스스로 깨끗하게 치워 둔 것을 보았습니다.' },
+      // 고령화/저출산
+      { id: 'c4', categoryId: 'aging', content: '지민이네 동네에는 예전에 아이들이 북적이던 어린이집이 하나 있었습니다. 하지만 요즘 동네에 태어나는 아기가 줄어들면서 그 어린이집은 결국 문을 닫게 되었습니다. 지민이가 다니는 초등학교도 입학하는 신입생 수가 예전보다 크게 줄어 빈 교실이 생겼습니다.' },
+      { id: 'c5', categoryId: 'aging', content: '우진이네 할머니 댁 근처에는 얼마 전 커다란 노인 복지관이 새로 문을 열었습니다. 동네에 어르신들이 많아지면서 어르신들이 건강 검진을 받거나 취미 활동을 할 수 있는 공간이 필요해졌기 때문입니다. 주변에는 요양병원과 경로당도 예전보다 훨씬 많아졌습니다.' },
+      { id: 'c6', categoryId: 'aging', content: '예준이는 매일 아침 학교 앞 횡단보도에서 교통 지도를 해 주시는 할아버지께 인사를 드립니다. 요즘은 예준이네 할아버지처럼 공원 관리를 하거나 동네 택배를 분류하는 등 일하시는 어르신들을 주변에서 자주 볼 수 있게 되었습니다.' },
+      // 다문화 사회
+      { id: 'c7', categoryId: 'multicultural', content: '채원이는 저녁을 먹으러 가족들과 동네 거리를 걸었습니다. 한쪽에는 베트남 쌀국수 가게가 있고, 그 옆에는 마라탕과 케밥, 인도 카레를 파는 식당이 나란히 있었습니다. 마트에 들렀을 때도 세계 여러 나라의 과자와 소스를 쉽게 살 수 있었습니다.' },
+      { id: 'c8', categoryId: 'multicultural', content: '태윤이는 지하철을 타러 역에 내려갔다가 안내 표지판을 유심히 살펴보았습니다. 한국어뿐만 아니라 영어, 중국어, 베트남어 등 여러 나라 말로 길 안내가 함께 적혀 있었습니다. 동네 병원과 주민센터에도 외국인들을 위한 다국어 안내문이 붙어 있었습니다.' },
+      { id: 'c9', categoryId: 'multicultural', content: '유나네 반에는 올해 베트남에서 온 친구가 전학을 왔습니다. 학교에서 세계 여러 나라의 문화를 배우는 시간이 되자, 친구가 자기 나라의 전통 놀이와 인사법을 직접 알려 주었습니다. 유나는 다른 나라 친구와 함께 공부하며 서로의 문화를 이해하게 되었습니다.' },
+      // 반려가구의 증가
+      { id: 'c10', categoryId: 'pet', content: "서준이네 가족은 강아지 '초코'를 데리고 주말 나들이를 갔습니다. 예전에는 강아지를 데리고 들어가기 힘든 곳이 많았지만, 요즘은 반려동물과 함께 식사할 수 있는 식당과 카페가 많아졌습니다. 가족들은 초코와 함께 펫 프렌들리 펜션에서 즐거운 시간을 보냈습니다." },
+      { id: 'c11', categoryId: 'pet', content: "소윤이는 고양이 '나비'의 생일을 맞아 동네에 새로 생긴 반려동물 전문 매장에 갔습니다. 매장 안에는 고양이 옷, 장난감, 건강한 간식들이 가득했습니다. 매장 옆에는 강아지들이 목줄을 풀고 마음껏 뛰어놀 수 있는 반려견 놀이터와 미용실도 있었습니다." },
+      { id: 'c12', categoryId: 'pet', content: '은서네 집 거실에는 천장까지 닿는 커다란 캣타워가 놓여 있습니다. 방 안에는 동물의 털을 잘 빨아들이는 반려동물 전용 공기청정기가 돌아가고 있었습니다. 은서네 부모님은 강아지가 침대에 오르내리기 편하도록 작은 계단도 새로 장만했습니다.' },
+      // 1인가구의 증가
+      { id: 'c13', categoryId: 'single', content: '지우는 수박을 먹고 싶어 마트에 갔습니다. 한 통짜리 수박도 팔지만 혼자 다 먹을 수 없기 때문에 수박 반 통 또는 작게 잘라진 수박을 샀습니다. 집으로 돌아오는 길에는 전자레인지로 데워 먹기만 하면 되는 1인용 도시락과 밀키트도 함께 골랐습니다.' },
+      { id: 'c14', categoryId: 'single', content: '도윤이네 식당에는 새로운 좌석을 만들었습니다. 바로 혼자 식사를 할 수 있는 좌석입니다. 도윤이네 식당 근처에 대학교가 있어 이런 좌석을 만들게 되었습니다. 주변 스터디 카페에도 혼자 집중해서 공부할 수 있는 1인용 칸막이 자리가 늘어났습니다.' },
+      { id: 'c15', categoryId: 'single', content: '시현이는 새로 이사한 자취방에 놓을 가전제품을 골랐습니다. 혼자 쓰는 데는 큰 제품이 필요하지 않아 1~2인용 작은 밥솥과 미니 냉장고를 샀습니다. 설거지할 그릇이 적은 시현이는 책상 위에 올려둘 수 있는 작은 식기세척기도 함께 주문했습니다.' }
+    ];
+
+    /* =====================================================================
+       2. 앱 상태
+    ===================================================================== */
+    let stage1Values = ['', '', '', '', ''];
+    let shuffledCases = [];
+    // { [categoryId]: [caseId1, caseId2, caseId3] }
+    let categorySlots = {
+      ai: [null, null, null],
+      aging: [null, null, null],
+      multicultural: [null, null, null],
+      pet: [null, null, null],
+      single: [null, null, null]
+    };
+    let solvedCategories = {};
+    let activeModalCaseId = null;
+    let toastTimer = null;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function normalizeText(str) {
+      return (str || '').toLowerCase()
+        .replace(/의\s*증가/g, '')
+        .replace(/사회/g, '')
+        .replace(/[^a-z0-9가-힣]/g, '');
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.getElementById('toast-box');
+      const colors = {
+        success: 'bg-emerald-500 text-white',
+        error: 'bg-rose-500 text-white',
+        warning: 'bg-amber-400 text-[#3d352e]',
+        info: 'bg-[#3d352e] text-white'
+      };
+      toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl font-bold text-sm sm:text-base flex items-center gap-2 transition-all animate-pop ${colors[type] || colors.info}`;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function getCaseDisplayNum(caseId) {
+      return shuffledCases.findIndex(c => c.id === caseId) + 1;
+    }
+
+    function findCaseLocation(caseId) {
+      for (const cat of CATEGORIES) {
+        const idx = categorySlots[cat.id].indexOf(caseId);
+        if (idx !== -1) return { categoryId: cat.id, slotIndex: idx };
+      }
+      return null;
+    }
+
+    /* =====================================================================
+       3. 1단계 렌더링 & 판별
+    ===================================================================== */
+    function renderStage1() {
+      const container = document.getElementById('stage1-inputs');
+      container.innerHTML = '';
+      CATEGORIES.forEach((cat, idx) => {
+        const card = document.createElement('div');
+        card.className = `postit ${cat.bg} border-2 ${cat.border} ${cat.tilt} rounded-2xl p-4 pt-6 flex flex-col items-center justify-between min-h-[156px]`;
+        card.innerHTML = `
+          <div class="tape"></div>
+          <div class="w-7 h-7 rounded-full bg-white/75 flex items-center justify-center text-xs font-black text-[#5d5044] mb-2">${idx + 1}</div>
+          <input
+            type="text"
+            id="s1-input-${idx}"
+            value="${stage1Values[idx]}"
+            placeholder="여기에 적어 보세요"
+            oninput="stage1Values[${idx}] = this.value"
+            onkeydown="if(event.key==='Enter') checkStage1()"
+            class="w-full text-center font-jua text-lg bg-white/80 focus:bg-white border-2 border-transparent focus:border-amber-400 rounded-xl px-2 py-2 outline-none text-[#3d352e] placeholder:text-[#a89b8d] placeholder:font-sans placeholder:text-xs transition"
+          />
+          <div id="s1-hint-${idx}" class="text-[11px] font-bold text-[#786a5b] text-center mt-2 min-h-[16px]"></div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function matchCategory(rawInput) {
+      const norm = normalizeText(rawInput);
+      if (!norm) return null;
+      for (const cat of CATEGORIES) {
+        for (const kw of cat.keywords) {
+          const nkw = normalizeText(kw);
+          if (norm === nkw || (nkw.length >= 2 && (norm.includes(nkw) || nkw.includes(norm)))) {
+            return cat.id;
+          }
+        }
+      }
+      return null;
+    }
+
+    function showStage1Hints() {
+      const matched = new Set(stage1Values.map(matchCategory).filter(Boolean));
+      const missing = CATEGORIES.filter(c => !matched.has(c.id));
+      const fb = document.getElementById('stage1-feedback');
+      fb.className = 'mb-5 p-3.5 rounded-2xl text-center text-sm font-bold bg-amber-50 border-2 border-amber-200 text-amber-900 animate-pop';
+      if (missing.length === 0) {
+        fb.textContent = '🎉 5가지를 모두 잘 적은 것 같아요! [확인하기]를 눌러 보세요!';
+      } else {
+        fb.innerHTML = `남은 변화 <strong>${missing.length}개</strong> 힌트: ${missing.slice(0, 2).map(m => `${m.emoji} ${m.hint}`).join(' / ')}`;
+      }
+      fb.classList.remove('hidden');
+    }
+
+    function checkStage1() {
+      const matchedIds = new Set();
+      stage1Values.forEach((val, idx) => {
+        const inputEl = document.getElementById(`s1-input-${idx}`);
+        const hintEl = document.getElementById(`s1-hint-${idx}`);
+        const m = matchCategory(val);
+        if (!val.trim()) {
+          hintEl.textContent = '칸을 채워 주세요!';
+          hintEl.className = 'text-[11px] font-bold text-rose-500 text-center mt-2 min-h-[16px]';
+          inputEl.parentElement.classList.add('animate-shake');
+          setTimeout(() => inputEl.parentElement.classList.remove('animate-shake'), 400);
+        } else if (m && !matchedIds.has(m)) {
+          matchedIds.add(m);
+          hintEl.textContent = '✓ 좋아요!';
+          hintEl.className = 'text-[11px] font-bold text-emerald-600 text-center mt-2 min-h-[16px]';
+        } else if (m && matchedIds.has(m)) {
+          hintEl.textContent = '이미 적은 변화예요!';
+          hintEl.className = 'text-[11px] font-bold text-amber-600 text-center mt-2 min-h-[16px]';
+        } else {
+          hintEl.textContent = '다시 생각해 볼까요?';
+          hintEl.className = 'text-[11px] font-bold text-rose-500 text-center mt-2 min-h-[16px]';
+          inputEl.parentElement.classList.add('animate-shake');
+          setTimeout(() => inputEl.parentElement.classList.remove('animate-shake'), 400);
+        }
+      });
+
+      const fb = document.getElementById('stage1-feedback');
+      if (matchedIds.size === CATEGORIES.length) {
+        fb.className = 'mb-5 p-3.5 rounded-2xl text-center text-base font-bold bg-emerald-100 border-2 border-emerald-300 text-emerald-800 animate-pop';
+        fb.textContent = '🎉 5가지 사회 변화를 모두 찾았어요! 생각 그물을 펼쳐 볼까요?';
+        fb.classList.remove('hidden');
+        setTimeout(goToStage2, 800);
+      } else {
+        const missing = CATEGORIES.filter(c => !matchedIds.has(c.id));
+        fb.className = 'mb-5 p-3.5 rounded-2xl text-center text-sm font-bold bg-rose-50 border-2 border-rose-200 text-rose-800 animate-pop';
+        fb.innerHTML = `5가지 중 <strong>${matchedIds.size}가지</strong>를 찾았어요! 힌트: ${missing[0].emoji} ${missing[0].hint}`;
+        fb.classList.remove('hidden');
+      }
+    }
+
+    /* =====================================================================
+       4. 2단계 렌더링 (스케치 구조 마인드맵 + 제목 없는 사례 포스트잇)
+    ===================================================================== */
+    function goToStage2() {
+      document.getElementById('stage-1').classList.add('hidden');
+      const s2 = document.getElementById('stage-2');
+      s2.classList.remove('hidden');
+      s2.classList.add('flex', 'animate-pop');
+
+      document.getElementById('header-subtitle').textContent = '2단계: 작은 사례 포스트잇을 눌러 이야기를 읽고 알맞은 사회 변화에 연결하세요!';
+      document.getElementById('step-badge-1').className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-200 text-emerald-900';
+      document.getElementById('step-badge-1').textContent = '✓ 1단계 완료';
+      document.getElementById('step-badge-2').className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-[#3d352e] shadow-sm';
+
+      shuffledCases = shuffleArray(CASES);
+      renderStage2All();
+    }
+
+    function renderStage2All() {
+      renderMindmapNodes();
+      renderCaseTray();
+      updateCounters();
+      requestAnimationFrame(() => setTimeout(drawStraightLines, 60));
+    }
+
+    function renderMindmapNodes() {
+      const layer = document.getElementById('mindmap-nodes-layer');
+      layer.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const isSolved = !!solvedCategories[cat.id];
+        const slotValues = categorySlots[cat.id];
+        const filledCount = slotValues.filter(Boolean).length;
+
+        // 1) 사회 변화 큰 포스트잇
+        const hub = document.createElement('div');
+        hub.id = `hub-${cat.id}`;
+        hub.style.left = `${cat.pos.x}%`;
+        hub.style.top = `${cat.pos.y}%`;
+        hub.style.transform = 'translate(-50%, -50%)';
+        hub.className = `postit absolute w-36 sm:w-44 rounded-2xl p-3 pt-4 ${cat.bg} border-2 ${cat.border} flex flex-col items-center justify-between gap-1.5 select-none ${isSolved ? 'node-solved' : ''}`;
+
+        hub.ondragover = (e) => {
+          if (isSolved) return;
+          e.preventDefault();
+          hub.classList.add('drop-active');
+        };
+        hub.ondragleave = () => hub.classList.remove('drop-active');
+        hub.ondrop = (e) => {
+          e.preventDefault();
+          hub.classList.remove('drop-active');
+          if (isSolved) return showToast('이미 정답 완료된 사회 변화예요!', 'warning');
+          const caseId = e.dataTransfer.getData('text/plain');
+          if (caseId) assignCaseToCategory(caseId, cat.id);
+        };
+
+        hub.innerHTML = `
+          <div class="tape"></div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xl">${cat.emoji}</span>
+            <span class="font-jua text-base sm:text-lg text-[#3d352e] whitespace-nowrap">${cat.name}</span>
+          </div>
+          <div class="text-[11px] font-bold text-[#6d5f51] bg-white/70 px-2.5 py-0.5 rounded-full">
+            연결 ${filledCount} / 3
+          </div>
+          ${
+            isSolved
+              ? `<div class="w-full py-1 rounded-xl bg-emerald-500 text-white font-jua text-xs text-center shadow-sm">✓ 완벽해요!</div>`
+              : `<button onclick="gradeCategory('${cat.id}')" class="w-full py-1 rounded-xl bg-white hover:bg-amber-50 border-2 border-[#d8cbb8] hover:border-amber-400 text-[#3d352e] font-jua text-xs shadow-xs transition">채점하기</button>`
+          }
+        `;
+        layer.appendChild(hub);
+
+        // 2) 바깥쪽으로 뻗어 나가는 3개의 작은 사례 포스트잇 슬롯
+        cat.slots.forEach((slotPos, sIdx) => {
+          const caseId = slotValues[sIdx];
+          const slotEl = document.createElement('div');
+          slotEl.id = `slot-${cat.id}-${sIdx}`;
+          slotEl.style.left = `${slotPos.x}%`;
+          slotEl.style.top = `${slotPos.y}%`;
+          slotEl.style.transform = 'translate(-50%, -50%)';
+
+          if (caseId) {
+            const num = getCaseDisplayNum(caseId);
+            slotEl.draggable = !isSolved;
+            slotEl.className = `postit folded-note absolute w-12 h-12 sm:w-14 sm:h-14 rounded-lg ${isSolved ? 'bg-emerald-100 border-2 border-emerald-500' : 'bg-[#fff7c2] border-2 border-[#f2d06b]'} flex items-center justify-center cursor-pointer select-none`;
+            slotEl.title = `포스트잇 ${num} (클릭해서 읽기)`;
+            slotEl.onclick = () => openStoryModal(caseId);
+            slotEl.ondragstart = (e) => {
+              if (isSolved) { e.preventDefault(); return; }
+              e.dataTransfer.setData('text/plain', caseId);
+            };
+            slotEl.innerHTML = `
+              <div class="tape-sm"></div>
+              <span class="font-jua text-sm sm:text-base text-[#5c4b32]">${num}</span>
+              ${isSolved ? `<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] flex items-center justify-center font-bold">✓</span>` : ''}
+            `;
+          } else {
+            slotEl.className = `absolute w-12 h-12 sm:w-14 sm:h-14 rounded-lg border-2 border-dashed border-[#d5c7b4] bg-white/60 flex items-center justify-center text-[11px] font-bold text-[#bfb1a0] select-none transition`;
+            slotEl.innerHTML = `+`;
+          }
+
+          // 빈 슬롯에도 직접 드롭 가능
+          if (!isSolved) {
+            slotEl.ondragover = (e) => {
+              e.preventDefault();
+              slotEl.classList.add('drop-active');
+            };
+            slotEl.ondragleave = () => slotEl.classList.remove('drop-active');
+            slotEl.ondrop = (e) => {
+              e.preventDefault();
+              slotEl.classList.remove('drop-active');
+              const draggedId = e.dataTransfer.getData('text/plain');
+              if (draggedId) assignCaseToCategory(draggedId, cat.id, sIdx);
+            };
+          }
+
+          layer.appendChild(slotEl);
+        });
+      });
+    }
+
+    function renderCaseTray() {
+      const tray = document.getElementById('case-tray');
+      tray.innerHTML = '';
+
+      const unassigned = shuffledCases.filter(c => !findCaseLocation(c.id));
+      document.getElementById('remaining-badge').textContent = `남은 카드 ${unassigned.length}개`;
+
+      if (unassigned.length === 0) {
+        tray.innerHTML = `<div class="text-sm font-bold text-emerald-700 py-3">🎉 15개 사례 포스트잇을 모두 연결했어요! 각 사회 변화의 [채점하기]를 눌러 확인해 보세요!</div>`;
+        return;
+      }
+
+      unassigned.forEach(c => {
+        const num = getCaseDisplayNum(c.id);
+        const note = document.createElement('div');
+        note.draggable = true;
+        note.className = `postit folded-note w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#fff7c2] hover:bg-[#fff29e] border-2 border-[#f2d06b] flex items-center justify-center cursor-pointer select-none`;
+        note.title = `포스트잇 ${num} (클릭해서 이야기 읽기)`;
+        note.onclick = () => openStoryModal(c.id);
+        note.ondragstart = (e) => {
+          e.dataTransfer.setData('text/plain', c.id);
+        };
+        note.innerHTML = `
+          <div class="tape-sm"></div>
+          <span class="font-jua text-lg text-[#5c4b32]">${num}</span>
+        `;
+        tray.appendChild(note);
+      });
+    }
+
+    // 직선 SVG 연결선 계산 (getBoundingClientRect 사용)
+    function drawStraightLines() {
+      const svg = document.getElementById('connection-lines');
+      const board = document.getElementById('mindmap-board');
+      const centerEl = document.getElementById('center-node');
+      if (!svg || !board || !centerEl) return;
+
+      const boardRect = board.getBoundingClientRect();
+      if (boardRect.width === 0) return;
+
+      svg.setAttribute('viewBox', `0 0 ${boardRect.width} ${boardRect.height}`);
+      svg.innerHTML = '';
+
+      const centerPoint = (el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          x: r.left - boardRect.left + r.width / 2,
+          y: r.top - boardRect.top + r.height / 2
+        };
+      };
+
+      const cPt = centerPoint(centerEl);
+
+      CATEGORIES.forEach(cat => {
+        const hubEl = document.getElementById(`hub-${cat.id}`);
+        if (!hubEl) return;
+        const hPt = centerPoint(hubEl);
+        const isSolved = !!solvedCategories[cat.id];
+
+        // 중앙('사회 변화') <-> 카테고리 직선
+        const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line1.setAttribute('x1', cPt.x);
+        line1.setAttribute('y1', cPt.y);
+        line1.setAttribute('x2', hPt.x);
+        line1.setAttribute('y2', hPt.y);
+        line1.setAttribute('stroke', isSolved ? '#22c55e' : '#60a5fa');
+        line1.setAttribute('stroke-width', isSolved ? '3.5' : '2.5');
+        line1.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(line1);
+
+        // 카테고리 <-> 바깥 3개 작은 사례 슬롯 직선
+        cat.slots.forEach((_, sIdx) => {
+          const slotEl = document.getElementById(`slot-${cat.id}-${sIdx}`);
+          if (!slotEl) return;
+          const sPt = centerPoint(slotEl);
+          const hasCase = !!categorySlots[cat.id][sIdx];
+
+          const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line2.setAttribute('x1', hPt.x);
+          line2.setAttribute('y1', hPt.y);
+          line2.setAttribute('x2', sPt.x);
+          line2.setAttribute('y2', sPt.y);
+          line2.setAttribute('stroke', isSolved ? '#22c55e' : (hasCase ? cat.lineColor : '#c9bba8'));
+          line2.setAttribute('stroke-width', hasCase ? '2.5' : '1.8');
+          if (!hasCase) line2.setAttribute('stroke-dasharray', '5 4');
+          svg.appendChild(line2);
+        });
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('stage-2').classList.contains('hidden')) {
+        drawStraightLines();
+      }
+    });
+
+    /* =====================================================================
+       5. 연결 / 해제 / 드래그 앤 드롭 로직
+    ===================================================================== */
+    function assignCaseToCategory(caseId, categoryId, preferredSlotIndex = null) {
+      if (solvedCategories[categoryId]) {
+        return showToast('이미 정답 완료된 사회 변화예요!', 'warning');
+      }
+
+      const prevLoc = findCaseLocation(caseId);
+      if (prevLoc && solvedCategories[prevLoc.categoryId]) {
+        return showToast('이미 정답으로 고정된 포스트잇이에요!', 'warning');
+      }
+
+      const targetSlots = categorySlots[categoryId];
+      let targetIdx = preferredSlotIndex;
+
+      if (targetIdx === null || (targetSlots[targetIdx] && targetSlots[targetIdx] !== caseId)) {
+        targetIdx = targetSlots.indexOf(null);
+      }
+
+      if (targetIdx === -1) {
+        return showToast('이 사회 변화의 3칸이 모두 찼어요! 먼저 하나를 빼 주세요.', 'warning');
+      }
+
+      // 기존 위치에서 제거
+      if (prevLoc) {
+        categorySlots[prevLoc.categoryId][prevLoc.slotIndex] = null;
+      }
+
+      targetSlots[targetIdx] = caseId;
+      const cat = CATEGORIES.find(c => c.id === categoryId);
+      showToast(`${cat.emoji} '${cat.name}'에 포스트잇 ${getCaseDisplayNum(caseId)} 연결!`, 'success');
+      renderStage2All();
+    }
+
+    function removeCaseFromBoard(caseId) {
+      const loc = findCaseLocation(caseId);
+      if (!loc) return;
+      if (solvedCategories[loc.categoryId]) return;
+      categorySlots[loc.categoryId][loc.slotIndex] = null;
+      renderStage2All();
+    }
+
+    function handleTrayDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('ring-2', 'ring-amber-300');
+      const caseId = e.dataTransfer.getData('text/plain');
+      if (caseId) {
+        removeCaseFromBoard(caseId);
+        showToast('포스트잇을 아래로 되돌렸어요!', 'info');
+      }
+    }
+
+    function updateCounters() {
+      let connected = 0;
+      CATEGORIES.forEach(cat => {
+        connected += categorySlots[cat.id].filter(Boolean).length;
+      });
+      document.getElementById('connected-count').textContent = connected;
+      document.getElementById('solved-count').textContent = Object.keys(solvedCategories).length;
+    }
+
+    /* =====================================================================
+       6. 개별 채점 & 최종 A+ 축하
+    ===================================================================== */
+    function gradeCategory(categoryId) {
+      const cat = CATEGORIES.find(c => c.id === categoryId);
+      const hubEl = document.getElementById(`hub-${categoryId}`);
+      const ids = categorySlots[categoryId].filter(Boolean);
+
+      if (ids.length < 3) {
+        hubEl.classList.add('animate-shake');
+        setTimeout(() => hubEl.classList.remove('animate-shake'), 400);
+        return showToast(`사례 포스트잇 3개를 모두 연결한 뒤 채점해 주세요! (현재 ${ids.length}/3)`, 'warning');
+      }
+
+      const correctCount = ids.filter(id => CASES.find(c => c.id === id).categoryId === categoryId).length;
+
+      if (correctCount === 3) {
+        solvedCategories[categoryId] = true;
+        showToast(`🌟 완벽해요! '${cat.name}' 정답입니다!`, 'success');
+        confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
+        renderStage2All();
+
+        if (Object.keys(solvedCategories).length === CATEGORIES.length) {
+          setTimeout(showVictoryModal, 650);
+        }
+      } else {
+        hubEl.classList.add('animate-shake');
+        setTimeout(() => hubEl.classList.remove('animate-shake'), 400);
+        showToast(`3개 중 ${correctCount}개 맞았어요! 다시 확인해 보세요.`, 'error');
+      }
+    }
+
+    function showVictoryModal() {
+      document.getElementById('victory-modal').classList.remove('hidden');
+      const end = Date.now() + 2200;
+      (function frame() {
+        confetti({ particleCount: 6, angle: 60, spread: 65, origin: { x: 0, y: 0.7 } });
+        confetti({ particleCount: 6, angle: 120, spread: 65, origin: { x: 1, y: 0.7 } });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      }());
+    }
+
+    /* =====================================================================
+       7. 사례 팝업 모달
+    ===================================================================== */
+    function openStoryModal(caseId) {
+      activeModalCaseId = caseId;
+      const c = CASES.find(item => item.id === caseId);
+      const num = getCaseDisplayNum(caseId);
+      const loc = findCaseLocation(caseId);
+      const connectedCat = loc ? CATEGORIES.find(cat => cat.id === loc.categoryId) : null;
+      const isLocked = loc && solvedCategories[loc.categoryId];
+
+      document.getElementById('modal-case-num').textContent = `포스트잇 ${num}`;
+      document.getElementById('modal-case-status').textContent = connectedCat ? `연결됨: ${connectedCat.emoji} ${connectedCat.name}` : '미연결';
+      document.getElementById('modal-case-content').textContent = c.content;
+
+      const btnWrap = document.getElementById('modal-connect-buttons');
+      const discBtn = document.getElementById('modal-disconnect-btn');
+      btnWrap.innerHTML = '';
+
+      if (isLocked) {
+        btnWrap.innerHTML = `<div class="col-span-full text-center text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl py-2">✓ 이미 정답으로 확인된 포스트잇이에요!</div>`;
+        discBtn.classList.add('hidden');
+      } else {
+        discBtn.classList.toggle('hidden', !loc);
+        CATEGORIES.forEach(cat => {
+          const disabled = !!solvedCategories[cat.id];
+          const b = document.createElement('button');
+          b.disabled = disabled;
+          b.className = `px-2 py-2 rounded-xl text-xs font-bold border-2 transition ${
+            disabled
+              ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
+              : `${cat.bg} ${cat.border} text-[#3d352e] hover:brightness-95`
+          }`;
+          b.textContent = `${cat.emoji} ${cat.name}`;
+          b.onclick = () => {
+            assignCaseToCategory(caseId, cat.id);
+            closeStoryModal();
+          };
+          btnWrap.appendChild(b);
+        });
+      }
+
+      document.getElementById('story-modal').classList.remove('hidden');
+    }
+
+    function closeStoryModal() {
+      document.getElementById('story-modal').classList.add('hidden');
+      activeModalCaseId = null;
+    }
+
+    function disconnectFromModal() {
+      if (activeModalCaseId) {
+        removeCaseFromBoard(activeModalCaseId);
+        closeStoryModal();
+        showToast('연결을 해제했어요!', 'info');
+      }
+    }
+
+    /* =====================================================================
+       8. 초기화
+    ===================================================================== */
+    function confirmReset() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function resetApp() {
+      stage1Values = ['', '', '', '', ''];
+      categorySlots = {
+        ai: [null, null, null],
+        aging: [null, null, null],
+        multicultural: [null, null, null],
+        pet: [null, null, null],
+        single: [null, null, null]
+      };
+      solvedCategories = {};
+      activeModalCaseId = null;
+
+      document.getElementById('reset-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('stage-2').classList.add('hidden');
+      document.getElementById('stage-2').classList.remove('flex');
+      document.getElementById('stage-1').classList.remove('hidden');
+      document.getElementById('stage1-feedback').classList.add('hidden');
+
+      document.getElementById('header-subtitle').textContent = "1단계: 중앙의 '사회 변화'를 중심으로 5개의 포스트잇을 채워 보세요!";
+      document.getElementById('step-badge-1').className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-[#3d352e] shadow-sm';
+      document.getElementById('step-badge-1').textContent = '1단계: 5가지 변화';
+      document.getElementById('step-badge-2').className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#ede4d8] text-[#8d7f70]';
+      updateCounters();
+      renderStage1();
+    }
+
+    window.addEventListener('DOMContentLoaded', renderStage1);
+  </script>
+</body>
+</html>
